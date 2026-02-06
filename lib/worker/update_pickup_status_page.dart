@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class UpdatePickupStatusPage extends StatelessWidget {
+  final String workerId;
+
+  const UpdatePickupStatusPage({super.key, required this.workerId});
+
+  // Function to update status in Firestore
+  Future<void> updateStatus(
+      String pickupId, String newStatus, String workerId) async {
+    // Update the main pickup_requests collection
+    await FirebaseFirestore.instance
+        .collection('pickup_requests')
+        .doc(pickupId)
+        .update({'status': newStatus});
+
+    // Add a record to pickup_status collection for tracking history
+    await FirebaseFirestore.instance.collection('pickup_status').add({
+      'pickupId': pickupId,
+      'workerId': workerId,
+      'status': newStatus,
+      'timestamp': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Update Pickup Status"),
+        backgroundColor: Colors.green,
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection("pickup_requests")
+            .where("status", whereIn: ["PENDING", "ASSIGNED"]).snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+            return const Center(child: Text("No pickup requests found"));
+          }
+
+          return ListView.builder(
+            itemCount: snapshot.data!.docs.length,
+            itemBuilder: (context, index) {
+              final doc = snapshot.data!.docs[index];
+              final data = doc.data() as Map<String, dynamic>;
+              final pickupId = doc.id;
+              final status = data['status'] ?? 'PENDING';
+
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: ListTile(
+                  leading:
+                      const Icon(Icons.local_shipping, color: Colors.green),
+                  title: Text(
+                    "Pickup Day: ${data['pickupDay'] ?? '-'}",
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    "Citizen ID: ${data['citizenId'] ?? '-'}",
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        status.toUpperCase(),
+                        style: TextStyle(
+                          color:
+                              status == 'PENDING' ? Colors.orange : Colors.blue,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      if (status == 'PENDING')
+                        ElevatedButton(
+                          onPressed: () =>
+                              updateStatus(pickupId, 'ASSIGNED', workerId),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.orange,
+                          ),
+                          child: const Text("Assign"),
+                        ),
+                      if (status == 'ASSIGNED')
+                        ElevatedButton(
+                          onPressed: () =>
+                              updateStatus(pickupId, 'COLLECTED', workerId),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                          ),
+                          child: const Text("Collect"),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "56007427896",
+    "project_id": "haritha-630ae",
+    "storage_bucket": "haritha-630ae.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:56007427896:android:f0196bb59f16fa642623cd",
+        "android_client_info": {
+          "package_name": "com.example.harithaveedhi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAjwCcuWyzIQk92tVon6IzCAniykZuxD70"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

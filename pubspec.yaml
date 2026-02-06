@@ -1,0 +1,37 @@
+name: harithaveedhi
+description: Haritha Veedhi Waste Collection App
+publish_to: "none"
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Utility
+  intl: ^0.19.0
+  pdf: ^3.10.7
+  printing: ^5.13.0
+  path_provider: ^2.1.2
+  shared_preferences: ^2.5.3
+  geolocator: ^10.1.0
+
+  # Firebase
+  firebase_core: ^3.15.2
+  firebase_auth: ^5.1.3
+  cloud_firestore: ^5.4.0
+  firebase_messaging: ^15.2.9
+
+  # Icons
+  cupertino_icons: ^1.0.5
+  google_maps_flutter: ^2.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
