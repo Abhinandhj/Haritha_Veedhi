@@ -18,9 +18,9 @@ class _AdminOtpVerifyState extends State<AdminOtpVerify> {
     String otp = otpController.text.trim();
 
     if (otp.length != 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Enter valid 6-digit OTP")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Enter valid 6-digit OTP")));
       return;
     }
 
@@ -36,14 +36,14 @@ class _AdminOtpVerifyState extends State<AdminOtpVerify> {
 
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const AdminHomePage()),
+        MaterialPageRoute(builder: (_) => const AdminDashboard(adminId: '')),
         (_) => false,
       );
     } catch (e) {
       setState(() => loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Invalid OTP")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Invalid OTP")));
     }
   }
 

@@ -11,20 +11,9 @@ class AssignPickupPage extends StatefulWidget {
 class _AssignPickupPageState extends State<AssignPickupPage> {
   String? selectedWorkerId;
   String? selectedWorkerName;
-  String selectedDay = "Monday";
 
   final TextEditingController areaController = TextEditingController();
   final TextEditingController wardController = TextEditingController();
-
-  final List<String> days = [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-  ];
 
   Future<void> assignPickup() async {
     if (selectedWorkerId == null ||
@@ -41,7 +30,6 @@ class _AssignPickupPageState extends State<AssignPickupPage> {
       "workerName": selectedWorkerName,
       "area": areaController.text.trim(),
       "ward": wardController.text.trim(),
-      "day": selectedDay,
       "createdAt": Timestamp.now(),
     });
 
@@ -121,23 +109,6 @@ class _AssignPickupPageState extends State<AssignPickupPage> {
             ),
 
             const SizedBox(height: 14),
-
-            // 📅 Day Dropdown
-            DropdownButtonFormField<String>(
-              value: selectedDay,
-              decoration: const InputDecoration(
-                labelText: "Pickup Day",
-                border: OutlineInputBorder(),
-              ),
-              items: days
-                  .map((day) => DropdownMenuItem(value: day, child: Text(day)))
-                  .toList(),
-              onChanged: (value) {
-                setState(() => selectedDay = value!);
-              },
-            ),
-
-            const SizedBox(height: 24),
 
             // ✅ Assign Button
             SizedBox(

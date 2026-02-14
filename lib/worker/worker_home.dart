@@ -1,19 +1,20 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:geolocator/geolocator.dart';
 
 import 'package:harithaveedhi/login_page.dart';
 import 'package:harithaveedhi/screens/admin/payments.dart';
+import 'package:harithaveedhi/screens/admin/search_citizen_house.dart';
+import 'package:harithaveedhi/screens/admin/send_notification.dart';
 import 'package:harithaveedhi/worker/pickup_requests_page.dart';
 
 import 'package:harithaveedhi/worker/send_notification_worker.dart';
-
 import 'package:harithaveedhi/screens/view_notifications_page.dart';
 import 'package:harithaveedhi/worker/cash_payment.dart';
 import 'package:harithaveedhi/worker/today_pickups.dart';
 import 'package:harithaveedhi/worker/update_pickup_status_page.dart';
 import 'package:harithaveedhi/worker/worker_settings_page.dart';
+import 'package:harithaveedhi/worker/worker_live_tracking_page.dart'; // Import added
 
 import 'add_citizen.dart';
 import 'worker_profile.dart';
@@ -32,54 +33,7 @@ class WorkerHome extends StatefulWidget {
 }
 
 class _WorkerHomeState extends State<WorkerHome> {
-  bool isLive = false;
-  StreamSubscription<Position>? positionStream;
-
-  /// 🔴 START LIVE TRACKING
-  Future<void> startLiveTracking() async {
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      permission = await Geolocator.requestPermission();
-    }
-
-    setState(() => isLive = true);
-
-    positionStream = Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        distanceFilter: 10,
-      ),
-    ).listen((position) {
-      FirebaseFirestore.instance
-          .collection('live_tracking')
-          .doc(widget.workerId)
-          .set({
-        'lat': position.latitude,
-        'lng': position.longitude,
-        'isLive': true,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-    });
-  }
-
-  /// ⛔ STOP LIVE TRACKING
-  Future<void> stopLiveTracking() async {
-    await positionStream?.cancel();
-
-    await FirebaseFirestore.instance
-        .collection('live_tracking')
-        .doc(widget.workerId)
-        .update({'isLive': false});
-
-    setState(() => isLive = false);
-  }
-
-  @override
-  void dispose() {
-    positionStream?.cancel();
-    super.dispose();
-  }
+  // Removed inline tracking state (isLive, positionStream)
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +51,7 @@ class _WorkerHomeState extends State<WorkerHome> {
           "Payment List", Icons.list_alt, const CitizenPaymentListPage()),
       _ActionItem("My Profile", Icons.account_circle,
           WorkerProfilePage(workerId: widget.workerId)),
+      _ActionItem("Search house", Icons.search, const SearchCitizenHousePage()),
       _ActionItem(
         "Settings",
         Icons.settings,
@@ -115,8 +70,10 @@ class _WorkerHomeState extends State<WorkerHome> {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) =>
-                    WorkerSendNotificationPage(workerId: widget.workerId),
+                builder: (_) => SendNotificationPage(
+                  senderId: widget.workerId,
+                  senderRole: "worker",
+                ),
               ),
             ),
           ),
@@ -126,7 +83,8 @@ class _WorkerHomeState extends State<WorkerHome> {
               context,
               MaterialPageRoute(
                 builder: (_) => ViewNotificationsPage(
-                  userId: widget.workerId, // ✅ FIXED
+                  userId: widget.workerId,
+                  userRole: "worker",
                 ),
               ),
             ),
@@ -183,14 +141,23 @@ class _WorkerHomeState extends State<WorkerHome> {
                       ),
                     ),
                     ElevatedButton(
-                      onPressed: isLive ? stopLiveTracking : startLiveTracking,
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => WorkerLiveTrackingPage(
+                              workerId: widget.workerId,
+                            ),
+                          ),
+                        );
+                      },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: isLive ? Colors.red : Colors.green,
+                        backgroundColor: Colors.green,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
                         ),
                       ),
-                      child: Text(isLive ? "STOP" : "START"),
+                      child: const Text("OPEN"),
                     ),
                   ],
                 ),
@@ -212,7 +179,7 @@ class _WorkerHomeState extends State<WorkerHome> {
                   crossAxisCount: 2,
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: 1.25, // ⭐ MORE COMPACT
+                  childAspectRatio: 1.25,
                 ),
                 itemBuilder: (context, index) {
                   final item = actions[index];
@@ -236,7 +203,7 @@ class _WorkerHomeState extends State<WorkerHome> {
                           children: [
                             Icon(
                               item.icon,
-                              size: 26, // 🔽 smaller icon
+                              size: 26,
                               color: Colors.green,
                             ),
                             const SizedBox(height: 6),
@@ -244,7 +211,7 @@ class _WorkerHomeState extends State<WorkerHome> {
                               item.title,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                fontSize: 11, // 🔽 smaller text
+                                fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),

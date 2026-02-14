@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:harithaveedhi/screens/live_worker_tracking_page.dart';
+import 'package:harithaveedhi/screens/citizen_live_tracking_page.dart';
 import 'package:intl/intl.dart';
 
 import 'package:harithaveedhi/login_page.dart';
@@ -31,7 +31,7 @@ class CitizenHome extends StatelessWidget {
   }
 
   // --------------------------------------------------
-  // REQUEST PICKUP (ONLY ON MONDAY)
+  // REQUEST PICKUP
   // --------------------------------------------------
   Future<void> _requestPickup(
     BuildContext context,
@@ -80,11 +80,25 @@ class CitizenHome extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications),
-            onPressed: () {
+            onPressed: () async {
+              // 🔥 fetch citizen document
+              final doc = await FirebaseFirestore.instance
+                  .collection('citizens')
+                  .doc(citizenId)
+                  .get();
+
+              if (!doc.exists) return;
+
+              // 🔥 get house number
+              final houseNumber = doc.data()?['houseNumber'] ?? '';
+
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => ViewNotificationsPage(userId: citizenId),
+                  builder: (_) => ViewNotificationsPage(
+                    userId: houseNumber, // 🔥 house number used
+                    userRole: "citizen",
+                  ),
                 ),
               );
             },
@@ -124,15 +138,11 @@ class CitizenHome extends StatelessWidget {
 
           final data = snapshot.data!;
           final String name = data['name'] ?? 'Citizen';
-          final String ward = data['ward'] ?? '';
+          final String ward = (data['ward'] ?? '').toString().trim();
           final String address = data['address'] ?? '';
-          final String pickupDay = data['pickupDay'] ?? 'Monday';
-          final String workerId = data['workerId'] ?? '';
 
-          final bool isPickupDay = _todayName() == 'Monday';
           final String todayDate =
               DateFormat('yyyy-MM-dd').format(DateTime.now());
-          final String requestId = "${citizenId}_$todayDate";
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(14),
@@ -155,105 +165,221 @@ class CitizenHome extends StatelessWidget {
                 const SizedBox(height: 14),
 
                 // ================= WASTE COLLECTION =================
-                Card(
-                  color: Colors.green.shade100,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "Waste Collection",
-                          style: TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text("🗓 Pickup Day: Monday"),
-                        Text("📅 Today: ${_todayName()}"),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: isPickupDay
-                                ? () => _requestPickup(
-                                      context,
-                                      pickupDay,
-                                      workerId,
-                                    )
-                                : null,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.green,
-                              disabledBackgroundColor: Colors.grey.shade400,
-                            ),
-                            child: const Text("Request Pickup"),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        StreamBuilder<QuerySnapshot>(
-                          stream: FirebaseFirestore.instance
-                              .collection('pickup_requests')
-                              .where('citizenId', isEqualTo: citizenId)
-                              .where('requestDate', isEqualTo: todayDate)
-                              .limit(1)
-                              .snapshots(),
-                          builder: (context, snapshot) {
-                            final hasRequest = snapshot.hasData &&
-                                snapshot.data!.docs.isNotEmpty;
-                            final status = hasRequest
-                                ? (snapshot.data!.docs.first.data()
-                                    as Map<String, dynamic>)['status']
-                                : "Not requested";
+                StreamBuilder<QuerySnapshot>(
+                  // 1️⃣ Fetch PICKUP DAY
+                  stream: FirebaseFirestore.instance
+                      .collection('pickup_day')
+                      .where('ward', isEqualTo: ward)
+                      .snapshots(),
+                  builder: (context, daySnap) {
+                    String displayDay = "No schedule";
+                    bool isDayFound = false;
 
-                            return Column(
+                    if (daySnap.hasData && daySnap.data!.docs.isNotEmpty) {
+                      try {
+                        var match = daySnap.data!.docs.firstWhere((doc) {
+                          var d = doc.data() as Map<String, dynamic>;
+                          return (d['area'] ?? '')
+                                  .toString()
+                                  .trim()
+                                  .toLowerCase() ==
+                              (data['area'] ?? '')
+                                  .toString()
+                                  .trim()
+                                  .toLowerCase();
+                        });
+                        displayDay = match['day'];
+                        isDayFound = true;
+                      } catch (e) {
+                        displayDay = "No schedule for area";
+                      }
+                    }
+
+                    return StreamBuilder<QuerySnapshot>(
+                      // 2️⃣ Fetch WORKER ASSIGNMENT
+                      stream: FirebaseFirestore.instance
+                          .collection('pickup_assignments')
+                          .where('ward', isEqualTo: ward)
+                          .snapshots(),
+                      builder: (context, assignSnap) {
+                        String? assignedWorkerId;
+                        bool isWorkerAssigned = false;
+
+                        if (assignSnap.hasData &&
+                            assignSnap.data!.docs.isNotEmpty) {
+                          try {
+                            var match = assignSnap.data!.docs.firstWhere((doc) {
+                              var d = doc.data() as Map<String, dynamic>;
+                              return (d['area'] ?? '')
+                                      .toString()
+                                      .trim()
+                                      .toLowerCase() ==
+                                  (data['area'] ?? '')
+                                      .toString()
+                                      .trim()
+                                      .toLowerCase();
+                            });
+                            assignedWorkerId = match['workerId'];
+                            isWorkerAssigned = true;
+                          } catch (e) {
+                            // No worker assigned
+                          }
+                        }
+
+                        // Check if today matches pickup day
+                        bool isToday = displayDay.toLowerCase() ==
+                            _todayName().toLowerCase();
+                        bool canRequest =
+                            isDayFound && isToday && isWorkerAssigned;
+
+                        return Card(
+                          color: Colors.green.shade100,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  "Status: $status",
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.green,
-                                  ),
+                                const Text(
+                                  "Waste Collection",
+                                  style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.bold),
                                 ),
-                                const SizedBox(height: 8),
-
-                                // 🔴 TRACK WORKER BUTTON
-                                if (hasRequest)
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: ElevatedButton.icon(
-                                      icon: const Icon(Icons.location_on),
-                                      label: const Text("Track Worker Live"),
-                                      onPressed: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                LiveWorkerTrackingPage(
-                                                    requestId: requestId),
-                                          ),
-                                        );
-                                      },
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.blue,
-                                        padding: const EdgeInsets.symmetric(
-                                            vertical: 10),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                      ),
+                                const SizedBox(height: 6),
+                                Text(
+                                    "🗓 Pickup Day: $displayDay"), // Always shown
+                                Text("📅 Today: ${_todayName()}"),
+                                if (!isWorkerAssigned)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      "⚠️ Worker not assigned yet",
+                                      style: TextStyle(
+                                          color: Colors.orange.shade800,
+                                          fontSize: 12),
                                     ),
                                   ),
+                                const SizedBox(height: 10),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton(
+                                    onPressed: canRequest
+                                        ? () => _requestPickup(
+                                              context,
+                                              displayDay,
+                                              assignedWorkerId!,
+                                            )
+                                        : null,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.green,
+                                      disabledBackgroundColor:
+                                          Colors.grey.shade400,
+                                    ),
+                                    child: Text(isWorkerAssigned
+                                        ? "Request Pickup"
+                                        : "Worker Not Assigned"),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                StreamBuilder<QuerySnapshot>(
+                                  stream: FirebaseFirestore.instance
+                                      .collection('pickup_requests')
+                                      .where('citizenId', isEqualTo: citizenId)
+                                      .where('requestDate',
+                                          isEqualTo: todayDate)
+                                      .limit(1)
+                                      .snapshots(),
+                                  builder: (context, snapshot) {
+                                    final hasRequest = snapshot.hasData &&
+                                        snapshot.data!.docs.isNotEmpty;
+                                    final status = hasRequest
+                                        ? (snapshot.data!.docs.first.data()
+                                            as Map<String, dynamic>)['status']
+                                        : "Not requested";
+
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          "Status: $status",
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.green,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        // 🔴 TRACK WORKER BUTTON
+                                        if (hasRequest)
+                                          SizedBox(
+                                            width: double.infinity,
+                                            child: ElevatedButton.icon(
+                                              icon:
+                                                  const Icon(Icons.location_on),
+                                              label: const Text(
+                                                  "Track Worker Live"),
+                                              onPressed: () async {
+                                                // 🔥 Get active collection doc using citizenId
+                                                final active =
+                                                    await FirebaseFirestore
+                                                        .instance
+                                                        .collection(
+                                                            'pickup_requests')
+                                                        .where('citizenId',
+                                                            isEqualTo:
+                                                                citizenId)
+                                                        .where('isLive',
+                                                            isEqualTo: true)
+                                                        .limit(1)
+                                                        .get();
+
+                                                if (active.docs.isEmpty) {
+                                                  ScaffoldMessenger.of(context)
+                                                      .showSnackBar(
+                                                    const SnackBar(
+                                                      content: Text(
+                                                          "Worker not started tracking yet"),
+                                                    ),
+                                                  );
+                                                  return;
+                                                }
+
+                                                final docId =
+                                                    active.docs.first.id;
+
+                                                // Navigate to live tracking page
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (context) =>
+                                                        CitizenLiveTrackingPage(
+                                                      requestId: docId,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: Colors.blue,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 10),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  },
+                                ),
                               ],
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
                 ),
 
                 const SizedBox(height: 20),

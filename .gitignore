@@ -53,7 +53,8 @@ ios/build/
 *.so
 *.zip
 *.keystore
+.env
 
 # Firebase (keep this)
 
-!android/app/google-services.json
+android/app/google-services.json

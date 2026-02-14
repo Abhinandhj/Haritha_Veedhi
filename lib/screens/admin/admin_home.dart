@@ -19,6 +19,9 @@ import 'unpaid_citizens.dart';
 // ✅ NEW PAGES
 
 import 'assign_pickup_page.dart';
+import 'search_citizen_house.dart';
+import 'add_pickup_day.dart'; // ✅ CHANGED
+import 'manage_days.dart'; // ✅ CHANGED
 
 class AdminDashboard extends StatefulWidget {
   final String adminId;
@@ -117,10 +120,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => ViewNotificationsPage(
-                        userId: widget.adminId,
-                      ),
-                    ),
+                        builder: (_) => ViewNotificationsPage(
+                              userId: "admin",
+                              userRole: "admin",
+                            )),
                   );
                 },
               ),
@@ -201,6 +204,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       const CitizenPaymentListPage()),
                   _card(context, "Unpaid\nCitizens", Icons.warning,
                       const UnpaidCitizensPage()),
+                  _card(context, "Search\nHouse", Icons.search,
+                      const SearchCitizenHousePage()),
+                  _card(context, "Add\nDay", Icons.calendar_month,
+                      const AddPickupDayPage()),
+                  _card(context, "Manage\nDays", Icons.edit_calendar,
+                      const ManageDaysPage()),
                 ],
               ),
             ),

@@ -12,12 +12,16 @@ class _AddCitizenPageState extends State<AddCitizenPage> {
   final name = TextEditingController();
   final phone = TextEditingController();
   final ward = TextEditingController();
+  final area = TextEditingController();
+  final houseNumber = TextEditingController();
 
   void addCitizen() async {
     await FirebaseFirestore.instance.collection("citizens").add({
-      "name": name.text,
-      "phone": phone.text,
-      "ward": ward.text,
+      "name": name.text.trim(),
+      "phone": phone.text.trim(),
+      "ward": ward.text.trim(),
+      "area": area.text.trim(),
+      "houseNumber": houseNumber.text.trim(),
       "createdAt": FieldValue.serverTimestamp(),
     });
 
@@ -42,6 +46,13 @@ class _AddCitizenPageState extends State<AddCitizenPage> {
             TextField(
                 controller: ward,
                 decoration: const InputDecoration(labelText: "Ward")),
+            TextField(
+                controller: area,
+                decoration:
+                    const InputDecoration(labelText: "Area / Lane Name")),
+            TextField(
+                controller: houseNumber,
+                decoration: const InputDecoration(labelText: "House Number")),
             const SizedBox(height: 20),
             ElevatedButton(onPressed: addCitizen, child: const Text("Save"))
           ],

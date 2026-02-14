@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'admin_home.dart';
-import 'admin_otp_verify.dart';
 
 class AdminPhoneLogin extends StatefulWidget {
   const AdminPhoneLogin({super.key});

@@ -14,7 +14,7 @@ class ViewPickupAssignmentsPage extends StatelessWidget {
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection("pickup_assignments")
-            .orderBy("day")
+            .orderBy("createdAt", descending: true)
             .snapshots(),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
@@ -33,16 +33,10 @@ class ViewPickupAssignmentsPage extends StatelessWidget {
               return Card(
                 child: ListTile(
                   leading: const Icon(Icons.person, color: Colors.green),
-                  title: Text(data['workerName']),
+                  title: Text(data['workerName'] ?? 'Unknown'),
                   subtitle:
                       Text("Area: ${data['area']} | Ward: ${data['ward']}"),
-                  trailing: Text(
-                    data['day'],
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
-                  ),
+                  // Removed day display
                 ),
               );
             }).toList(),

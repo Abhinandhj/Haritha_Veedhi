@@ -8,6 +8,8 @@ class NotificationService {
     required String targetRole,
     required String title,
     required String message,
+    required String receiverRole,
+    required String receiverId,
   }) async {
     await FirebaseFirestore.instance.collection('notification').add({
       'senderId': senderId,

@@ -9,19 +9,29 @@ class UpdatePickupStatusPage extends StatelessWidget {
   // Function to update status in Firestore
   Future<void> updateStatus(
       String pickupId, String newStatus, String workerId) async {
-    // Update the main pickup_requests collection
+    Map<String, dynamic> updateData = {
+      'status': newStatus,
+    };
+
+    // 🟢 when worker clicks ASSIGN → store workerId
+    if (newStatus == "ASSIGNED") {
+      updateData['workerId'] = workerId;
+    }
+
     await FirebaseFirestore.instance
         .collection('pickup_requests')
         .doc(pickupId)
-        .update({'status': newStatus});
+        .update(updateData);
 
-    // Add a record to pickup_status collection for tracking history
+    // history collection (keep same)
     await FirebaseFirestore.instance.collection('pickup_status').add({
       'pickupId': pickupId,
       'workerId': workerId,
       'status': newStatus,
       'timestamp': FieldValue.serverTimestamp(),
     });
+
+    print("✅ Updated: $newStatus for $pickupId by worker $workerId");
   }
 
   @override
