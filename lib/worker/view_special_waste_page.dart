@@ -21,7 +21,7 @@ class ViewSpecialWastePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    int currentMonthIndex = DateTime.now().month; // 1-indexed
+    int currentMonthIndex = DateTime.now().month;
 
     return Scaffold(
       appBar: AppBar(
@@ -46,16 +46,14 @@ class ViewSpecialWastePage extends StatelessWidget {
               String monthId = (index + 1).toString();
               bool isCurrentMonth = (index + 1) == currentMonthIndex;
 
-              // find document for this month
+              /// find month doc
               var doc = docs.where((d) => d.id == monthId).toList();
 
               String waste = "Not set";
-              String type = "";
-              String schedule = "";
+
               if (doc.isNotEmpty) {
-                waste = doc.first['waste'] ?? "Not set";
-                type = doc.first['wasteType'] ?? "Special";
-                schedule = doc.first['schedule'] ?? "";
+                var data = doc.first.data() as Map<String, dynamic>;
+                waste = data["waste"] ?? "Not set";
               }
 
               return Card(
@@ -98,23 +96,9 @@ class ViewSpecialWastePage extends StatelessWidget {
                         ),
                     ],
                   ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (type.isNotEmpty)
-                        Text(type,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                                color: Colors.green)),
-                      Text(waste),
-                      if (schedule.isNotEmpty)
-                        Text("📅 $schedule",
-                            style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.orange,
-                                fontWeight: FontWeight.w600)),
-                    ],
+                  subtitle: Text(
+                    waste,
+                    style: const TextStyle(fontSize: 14),
                   ),
                 ),
               );

@@ -56,6 +56,11 @@ class _WorkerHomeState extends State<WorkerHome> {
       _ActionItem(
           "Monthly\nWaste", Icons.recycling, const ViewSpecialWastePage()),
       _ActionItem(
+        "View Waste Schedule",
+        Icons.schedule,
+        const ViewSpecialWastePage(),
+      ),
+      _ActionItem(
         "Settings",
         Icons.settings,
         const WorkerSettingsPage(),
