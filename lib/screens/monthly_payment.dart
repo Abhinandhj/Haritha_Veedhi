@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import '../utils/confirmation_dialog.dart';
 
 class MonthlyPayment extends StatefulWidget {
   final String citizenId;
@@ -25,6 +26,15 @@ class _MonthlyPaymentState extends State<MonthlyPayment> {
     final firestore = FirebaseFirestore.instance;
     final monthKey = getCurrentMonthKey();
     final paymentDocId = "${widget.citizenId}_$monthKey";
+
+    // Confirm Dialog
+    bool confirm = await showConfirmationDialog(
+      context,
+      "Confirm Payment",
+      "Are you sure you want to pay ₹$amount for $monthKey?",
+    );
+
+    if (!confirm) return;
 
     try {
       setState(() => isLoading = true);

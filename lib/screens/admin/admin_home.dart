@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:harithaveedhi/login_page.dart';
 import 'package:harithaveedhi/screens/admin/admin_feedback_page.dart';
+import 'package:harithaveedhi/screens/admin/admin_waste_schedule_page.dart';
 import 'package:harithaveedhi/screens/admin/view_assignments_page.dart';
 import 'send_notification.dart';
 import 'package:harithaveedhi/screens/view_notifications_page.dart';
@@ -48,7 +49,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   Future<void> loadAdminName() async {
     try {
       final doc = await FirebaseFirestore.instance
-          .collection("users") // ✅ use users
+          .collection("admins") // ✅ Consistent with login
           .doc(widget.adminId)
           .get();
 
@@ -59,9 +60,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
         });
       } else {
         setState(() => loading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Admin profile not found")),
-        );
       }
     } catch (e) {
       setState(() => loading = false);
@@ -210,6 +208,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       const AddPickupDayPage()),
                   _card(context, "Manage\nDays", Icons.edit_calendar,
                       const ManageDaysPage()),
+                  _card(
+                    context,
+                    "Special\nWaste",
+                    Icons.recycling, // best icon
+                    const AdminWasteSchedulePage(),
+                  ),
                 ],
               ),
             ),

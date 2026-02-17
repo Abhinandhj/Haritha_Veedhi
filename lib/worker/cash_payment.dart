@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import '../../utils/confirmation_dialog.dart';
 
 class WorkerPaymentPage extends StatefulWidget {
   final String workerId;
@@ -41,6 +42,15 @@ class _WorkerPaymentPageState extends State<WorkerPaymentPage> {
 
     final formattedPhone = formatPhone(rawCitizenId);
     final currentMonth = getCurrentMonthKey();
+
+    // Confirm Dialog
+    bool confirm = await showConfirmationDialog(
+      context,
+      "Confirm Cash Payment",
+      "Are you sure you want to add ₹$amount payment for $formattedPhone?",
+    );
+
+    if (!confirm) return;
 
     /// 🔐 MONTHLY HARD LOCK ID
     final paymentDocId = "${formattedPhone}_$currentMonth";

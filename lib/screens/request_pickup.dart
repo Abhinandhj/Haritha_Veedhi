@@ -38,12 +38,18 @@ Future<void> requestPickup({
       return;
     }
 
+    // ✅ FETCH HOUSE NUMBER
+    final citizenDoc = await fire.collection('citizens').doc(citizenId).get();
+    final String houseNumber =
+        citizenDoc.exists ? (citizenDoc.data()?['houseNumber'] ?? '') : '';
+
     // ✅ CREATE PICKUP REQUEST
     await fire.collection('pickup_requests').add({
       "citizen_id": citizenId,
       "ward_id": wardId,
       "worker_id": null,
       "request_date": today,
+      "houseNumber": houseNumber, // ✅ Added houseNumber
       "pickup_requested": true,
       "status": "PENDING",
       "gps_location": null,

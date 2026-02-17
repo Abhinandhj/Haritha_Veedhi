@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../utils/confirmation_dialog.dart';
 
 class ManageDaysPage extends StatefulWidget {
   const ManageDaysPage({super.key});
@@ -64,20 +65,10 @@ class _ManageDaysPageState extends State<ManageDaysPage> {
   }
 
   Future<void> _deleteDoc(String docId) async {
-    bool confirm = await showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Delete Record?"),
-        content: const Text("This cannot be undone."),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text("Cancel")),
-          TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text("Delete", style: TextStyle(color: Colors.red))),
-        ],
-      ),
+    bool confirm = await showConfirmationDialog(
+      context,
+      "Delete Pickup Day?",
+      "This action cannot be undone.",
     );
 
     if (confirm) {

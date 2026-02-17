@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../utils/confirmation_dialog.dart';
 
 class UpdatePickupStatusPage extends StatelessWidget {
   final String workerId;
@@ -7,8 +8,19 @@ class UpdatePickupStatusPage extends StatelessWidget {
   const UpdatePickupStatusPage({super.key, required this.workerId});
 
   // Function to update status in Firestore
-  Future<void> updateStatus(
-      String pickupId, String newStatus, String workerId) async {
+  Future<void> updateStatus(String pickupId, String newStatus, String workerId,
+      BuildContext context) async {
+    // Added context
+
+    // Confirm Dialog
+    bool confirm = await showConfirmationDialog(
+      context,
+      "Update Status",
+      "Are you sure you want to mark this as $newStatus?",
+    );
+
+    if (!confirm) return;
+
     Map<String, dynamic> updateData = {
       'status': newStatus,
     };
@@ -42,9 +54,9 @@ class UpdatePickupStatusPage extends StatelessWidget {
         backgroundColor: Colors.green,
       ),
       body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection("pickup_requests")
-            .where("status", whereIn: ["PENDING", "ASSIGNED"]).snapshots(),
+        stream: FirebaseFirestore.instance.collection("pickup_requests").where(
+            "status",
+            whereIn: ["PENDING", "ASSIGNED", "on_the_way"]).snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -80,25 +92,26 @@ class UpdatePickupStatusPage extends StatelessWidget {
                       Text(
                         status.toUpperCase(),
                         style: TextStyle(
-                          color:
-                              status == 'PENDING' ? Colors.orange : Colors.blue,
+                          color: (status == 'PENDING')
+                              ? Colors.orange
+                              : Colors.blue,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(width: 10),
                       if (status == 'PENDING')
                         ElevatedButton(
-                          onPressed: () =>
-                              updateStatus(pickupId, 'ASSIGNED', workerId),
+                          onPressed: () => updateStatus(
+                              pickupId, 'ASSIGNED', workerId, context),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.orange,
                           ),
                           child: const Text("Assign"),
                         ),
-                      if (status == 'ASSIGNED')
+                      if (status == 'ASSIGNED' || status == 'on_the_way')
                         ElevatedButton(
-                          onPressed: () =>
-                              updateStatus(pickupId, 'COLLECTED', workerId),
+                          onPressed: () => updateStatus(
+                              pickupId, 'COLLECTED', workerId, context),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.green,
                           ),

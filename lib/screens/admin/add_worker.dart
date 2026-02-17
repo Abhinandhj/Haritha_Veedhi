@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../utils/confirmation_dialog.dart';
 
 class AddWorkerPage extends StatefulWidget {
   @override
@@ -13,6 +14,15 @@ class _AddWorkerPageState extends State<AddWorkerPage> {
 
   Future<void> addWorker() async {
     final p = phone.text.trim();
+
+    // Confirm Dialog
+    bool confirm = await showConfirmationDialog(
+      context,
+      "Add Worker",
+      "Are you sure you want to add ${name.text} as a worker?",
+    );
+
+    if (!confirm) return;
 
     await FirebaseFirestore.instance.collection("workers").doc(p).set({
       "name": name.text.trim(),

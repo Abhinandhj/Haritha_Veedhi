@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:harithaveedhi/screens/citizen_live_tracking_page.dart';
+import 'package:harithaveedhi/worker/view_special_waste_page.dart';
+import '../utils/confirmation_dialog.dart';
 import 'package:intl/intl.dart';
 
 import 'package:harithaveedhi/login_page.dart';
@@ -10,7 +12,6 @@ import 'package:harithaveedhi/screens/citizen_profile.dart';
 import 'package:harithaveedhi/screens/citizen_feedback_status_page.dart';
 import 'package:harithaveedhi/screens/payment_history.dart';
 import 'package:harithaveedhi/screens/monthly_payment.dart';
-import 'package:harithaveedhi/screens/settings.dart';
 
 class CitizenHome extends StatelessWidget {
   final String citizenId;
@@ -36,34 +37,49 @@ class CitizenHome extends StatelessWidget {
   Future<void> _requestPickup(
     BuildContext context,
     String pickupDay,
-    String workerId,
+    String assignedWorkerId,
+    String houseNumber, // Added houseNumber
   ) async {
+    final confirm = await showConfirmationDialog(
+      context,
+      "Request Pickup",
+      "Are you sure you want to request a pickup for today?",
+    );
+    if (!confirm) return;
+
     final fire = FirebaseFirestore.instance;
     final String todayDate = DateFormat('yyyy-MM-dd').format(DateTime.now());
     final String docId = "${citizenId}_$todayDate";
 
     final docRef = fire.collection('pickup_requests').doc(docId);
 
-    final existing = await docRef.get();
-    if (existing.exists) {
+    try {
+      final existing = await docRef.get();
+      if (existing.exists) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Request already sent for today")),
+        );
+        return;
+      }
+
+      await docRef.set({
+        'citizenId': citizenId,
+        'pickupDay': pickupDay,
+        'requestDate': todayDate,
+        'status': 'PENDING',
+        'workerId': assignedWorkerId,
+        'houseNumber': houseNumber, // ✅ Added houseNumber
+        'requestedOn': FieldValue.serverTimestamp(),
+      });
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Pickup already requested today")),
+        const SnackBar(content: Text("Pickup requested successfully")),
       );
-      return;
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Failed to request pickup: $e")),
+      );
     }
-
-    await docRef.set({
-      'citizenId': citizenId,
-      'pickupDay': pickupDay,
-      'workerId': workerId,
-      'status': 'PENDING',
-      'requestDate': todayDate,
-      'requestedOn': FieldValue.serverTimestamp(),
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Pickup requested successfully")),
-    );
   }
 
   String _todayName() {
@@ -271,6 +287,8 @@ class CitizenHome extends StatelessWidget {
                                               context,
                                               displayDay,
                                               assignedWorkerId!,
+                                              data['houseNumber'] ??
+                                                  '', // Pass houseNumber
                                             )
                                         : null,
                                     style: ElevatedButton.styleFrom(
@@ -420,6 +438,8 @@ class CitizenHome extends StatelessWidget {
                               phone: citizenId,
                               ward: ward,
                               address: address,
+                              houseNumber:
+                                  data['houseNumber'] ?? '', // Pass houseNumber
                             ),
                           ),
                         );
@@ -438,15 +458,30 @@ class CitizenHome extends StatelessWidget {
                         );
                       },
                     ),
-                    _tile(
-                      icon: Icons.settings,
-                      label: "Settings",
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const SettingsPage(),
-                          ),
+                    StreamBuilder<DocumentSnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection("special_waste_schedule")
+                          .doc(DateTime.now().month.toString())
+                          .snapshots(),
+                      builder: (context, wasteSnap) {
+                        String subtitle = "View Schedule";
+                        if (wasteSnap.hasData && wasteSnap.data!.exists) {
+                          var wasteData =
+                              wasteSnap.data!.data() as Map<String, dynamic>;
+                          subtitle = wasteData['wasteType'] ?? "View Schedule";
+                        }
+                        return _tile(
+                          icon: Icons.recycling,
+                          label: "Special Waste",
+                          subtitle: subtitle,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const ViewSpecialWastePage(),
+                              ),
+                            );
+                          },
                         );
                       },
                     ),
@@ -493,6 +528,7 @@ class CitizenHome extends StatelessWidget {
   Widget _tile({
     required IconData icon,
     required String label,
+    String? subtitle,
     required VoidCallback onTap,
   }) {
     return InkWell(
@@ -509,11 +545,27 @@ class CitizenHome extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               label,
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
                 color: Colors.green.shade900,
               ),
             ),
+            if (subtitle != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, left: 8, right: 8),
+                child: Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.green.shade700,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

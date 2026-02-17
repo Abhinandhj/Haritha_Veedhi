@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../utils/confirmation_dialog.dart';
 
 class AddCitizenPage extends StatefulWidget {
   const AddCitizenPage({super.key});
@@ -16,6 +17,14 @@ class _AddCitizenPageState extends State<AddCitizenPage> {
   final houseNumber = TextEditingController();
 
   void addCitizen() async {
+    // Confirm Dialog
+    bool confirm = await showConfirmationDialog(
+      context,
+      "Add Citizen",
+      "Are you sure you want to add ${name.text} as a citizen?",
+    );
+
+    if (!confirm) return;
     await FirebaseFirestore.instance.collection("citizens").add({
       "name": name.text.trim(),
       "phone": phone.text.trim(),

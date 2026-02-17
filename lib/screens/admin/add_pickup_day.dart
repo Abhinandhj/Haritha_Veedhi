@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../utils/confirmation_dialog.dart';
 
 class AddPickupDayPage extends StatefulWidget {
   const AddPickupDayPage({super.key});
@@ -30,6 +31,15 @@ class _AddPickupDayPageState extends State<AddPickupDayPage> {
       );
       return;
     }
+
+    // Confirm Dialog
+    bool confirm = await showConfirmationDialog(
+      context,
+      "Confirm Pickup Day",
+      "Are you sure you want to add this pickup day for ${areaController.text}?",
+    );
+
+    if (!confirm) return;
 
     try {
       // Writes to 'pickup_day' collection

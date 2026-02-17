@@ -13,6 +13,7 @@ import 'package:harithaveedhi/screens/view_notifications_page.dart';
 import 'package:harithaveedhi/worker/cash_payment.dart';
 import 'package:harithaveedhi/worker/today_pickups.dart';
 import 'package:harithaveedhi/worker/update_pickup_status_page.dart';
+import 'package:harithaveedhi/worker/view_special_waste_page.dart';
 import 'package:harithaveedhi/worker/worker_settings_page.dart';
 import 'package:harithaveedhi/worker/worker_live_tracking_page.dart'; // Import added
 
@@ -52,6 +53,8 @@ class _WorkerHomeState extends State<WorkerHome> {
       _ActionItem("My Profile", Icons.account_circle,
           WorkerProfilePage(workerId: widget.workerId)),
       _ActionItem("Search house", Icons.search, const SearchCitizenHousePage()),
+      _ActionItem(
+          "Monthly\nWaste", Icons.recycling, const ViewSpecialWastePage()),
       _ActionItem(
         "Settings",
         Icons.settings,
@@ -183,47 +186,79 @@ class _WorkerHomeState extends State<WorkerHome> {
                 ),
                 itemBuilder: (context, index) {
                   final item = actions[index];
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => item.page),
-                      );
-                    },
-                    child: Card(
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              item.icon,
-                              size: 26,
-                              color: Colors.green,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              item.title,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
+
+                  // Wrap Special Waste tile with StreamBuilder for dynamic type display
+                  if (item.title.contains("Monthly") ||
+                      item.icon == Icons.recycling) {
+                    return StreamBuilder<DocumentSnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection("special_waste_schedule")
+                          .doc(DateTime.now().month.toString())
+                          .snapshots(),
+                      builder: (context, snap) {
+                        String dynamicTitle = "Special Waste";
+                        if (snap.hasData && snap.data!.exists) {
+                          var d = snap.data!.data() as Map<String, dynamic>;
+                          String type = d['wasteType'] ?? "";
+                          if (type.isNotEmpty) {
+                            dynamicTitle = "Special Waste\n($type)";
+                          }
+                        }
+                        return _buildTile(
+                            context, dynamicTitle, item.icon, item.page);
+                      },
+                    );
+                  }
+
+                  return _buildTile(context, item.title, item.icon, item.page);
                 },
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTile(
+      BuildContext context, String title, IconData icon, Widget page) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => page),
+        );
+      },
+      child: Card(
+        elevation: 2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 26,
+                color: Colors.green,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class CitizenProfile extends StatefulWidget {
-  final String name, phone, ward, address;
+  final String name, phone, ward, address, houseNumber;
 
   const CitizenProfile({
     super.key,
@@ -10,6 +10,7 @@ class CitizenProfile extends StatefulWidget {
     required this.phone,
     required this.ward,
     required this.address,
+    required this.houseNumber,
   });
 
   @override
@@ -21,6 +22,7 @@ class _CitizenProfileState extends State<CitizenProfile> {
   late TextEditingController phoneController;
   late TextEditingController wardController;
   late TextEditingController addressController;
+  late TextEditingController houseNumberController;
 
   bool isEditing = false;
 
@@ -31,6 +33,7 @@ class _CitizenProfileState extends State<CitizenProfile> {
     phoneController = TextEditingController(text: widget.phone);
     wardController = TextEditingController(text: widget.ward);
     addressController = TextEditingController(text: widget.address);
+    houseNumberController = TextEditingController(text: widget.houseNumber);
   }
 
   @override
@@ -39,6 +42,7 @@ class _CitizenProfileState extends State<CitizenProfile> {
     phoneController.dispose();
     wardController.dispose();
     addressController.dispose();
+    houseNumberController.dispose();
     super.dispose();
   }
 
@@ -69,6 +73,8 @@ class _CitizenProfileState extends State<CitizenProfile> {
             const SizedBox(height: 16),
             profileField("Ward", wardController, Icons.location_city),
             const SizedBox(height: 16),
+            profileField("House Number", houseNumberController, Icons.numbers),
+            const SizedBox(height: 16),
             profileField("Address", addressController, Icons.home),
             const SizedBox(height: 20),
             if (isEditing)
@@ -85,6 +91,7 @@ class _CitizenProfileState extends State<CitizenProfile> {
                         .update({
                       'name': nameController.text,
                       'ward': wardController.text,
+                      'houseNumber': houseNumberController.text,
                       'address': addressController.text,
                     });
 

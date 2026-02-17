@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import '../../utils/confirmation_dialog.dart';
 
 class AdminPaymentVerificationPage extends StatelessWidget {
   const AdminPaymentVerificationPage({super.key});
@@ -57,6 +58,14 @@ class AdminPaymentVerificationPage extends StatelessWidget {
                     onPressed: () async {
                       try {
                         final citizenId = data['citizenId'];
+
+                        // Confirm Dialog
+                        bool confirm = await showConfirmationDialog(
+                            context,
+                            "Verify Payment",
+                            "Are you sure you want to verify this payment for Citizen $citizenId?");
+
+                        if (!confirm) return;
 
                         // ✅ VERIFY PAYMENT
                         await FirebaseFirestore.instance

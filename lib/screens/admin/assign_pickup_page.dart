@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../utils/confirmation_dialog.dart';
 
 class AssignPickupPage extends StatefulWidget {
   const AssignPickupPage({super.key});
@@ -24,6 +25,15 @@ class _AssignPickupPageState extends State<AssignPickupPage> {
       );
       return;
     }
+
+    // Confirm Dialog
+    bool confirm = await showConfirmationDialog(
+      context,
+      "Confirm Assignment",
+      "Are you sure you want to assign ${selectedWorkerName} to ${areaController.text}?",
+    );
+
+    if (!confirm) return;
 
     await FirebaseFirestore.instance.collection("pickup_assignments").add({
       "workerId": selectedWorkerId,
