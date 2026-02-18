@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import '../utils/theme_manager.dart';
 
 class WorkerSettingsPage extends StatelessWidget {
   const WorkerSettingsPage({super.key});
@@ -36,12 +37,53 @@ class WorkerSettingsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Settings"),
-        backgroundColor: Colors.green,
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+              child: Text(
+                "Display",
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green,
+                ),
+              ),
+            ),
+            ValueListenableBuilder<ThemeMode>(
+              valueListenable: themeManager.themeMode,
+              builder: (context, mode, child) {
+                return Card(
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  child: SwitchListTile(
+                    value: mode == ThemeMode.dark,
+                    onChanged: (val) {
+                      themeManager.toggleTheme(val);
+                    },
+                    title: const Text("Dark Mode"),
+                    secondary: const Icon(Icons.dark_mode, color: Colors.green),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+              child: Text(
+                "System Permissions",
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green,
+                ),
+              ),
+            ),
             Card(
               elevation: 4,
               shape: RoundedRectangleBorder(

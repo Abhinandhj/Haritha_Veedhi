@@ -6,15 +6,14 @@ class CitizenPaymentListPage extends StatefulWidget {
   const CitizenPaymentListPage({super.key});
 
   @override
-  State<CitizenPaymentListPage> createState() =>
-      _CitizenPaymentListPageState();
+  State<CitizenPaymentListPage> createState() => _CitizenPaymentListPageState();
 }
 
 class _CitizenPaymentListPageState extends State<CitizenPaymentListPage> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
 
-  String searchPhone = "";
+  String searchQuery = "";
   String selectedMonth = "All";
 
   final List<String> months = [
@@ -44,9 +43,8 @@ class _CitizenPaymentListPageState extends State<CitizenPaymentListPage> {
             padding: const EdgeInsets.all(8),
             child: TextField(
               controller: _searchController,
-              keyboardType: TextInputType.phone,
               decoration: InputDecoration(
-                hintText: "Search by phone number",
+                hintText: "Search by phone or house number",
                 prefixIcon: const Icon(Icons.search),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -54,7 +52,7 @@ class _CitizenPaymentListPageState extends State<CitizenPaymentListPage> {
               ),
               onChanged: (value) {
                 setState(() {
-                  searchPhone = value.trim();
+                  searchQuery = value.trim().toLowerCase();
                 });
               },
             ),
@@ -94,16 +92,12 @@ class _CitizenPaymentListPageState extends State<CitizenPaymentListPage> {
                   .collection("payments")
                   .snapshots(), // ✅ REALTIME
               builder: (context, snapshot) {
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-                  return const Center(
-                      child: CircularProgressIndicator());
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
                 }
 
-                if (!snapshot.hasData ||
-                    snapshot.data!.docs.isEmpty) {
-                  return const Center(
-                      child: Text("No payments recorded"));
+                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                  return const Center(child: Text("No payments recorded"));
                 }
 
                 final allDocs = snapshot.data!.docs;
@@ -112,33 +106,32 @@ class _CitizenPaymentListPageState extends State<CitizenPaymentListPage> {
                 final filteredDocs = allDocs.where((doc) {
                   final data = doc.data() as Map<String, dynamic>;
 
-                  final citizen =
-                      data['phone'] ?? data['citizenId'] ?? "";
+                  final phone = (data['phone'] ?? "").toString().toLowerCase();
+                  final house =
+                      (data['houseNumber'] ?? "").toString().toLowerCase();
+                  final citizenId =
+                      (data['citizenId'] ?? "").toString().toLowerCase();
 
-                  final rawDate =
-                      data['date'] ?? data['payment_date'];
-                  DateTime? time = rawDate != null
-                      ? (rawDate as Timestamp).toDate()
-                      : null;
+                  final rawDate = data['date'] ?? data['payment_date'];
+                  DateTime? time =
+                      rawDate != null ? (rawDate as Timestamp).toDate() : null;
 
-                  final monthName = time != null
-                      ? DateFormat('MMMM').format(time)
-                      : "";
+                  final monthName =
+                      time != null ? DateFormat('MMMM').format(time) : "";
 
-                  final matchesPhone = citizen
-                      .toString()
-                      .contains(searchPhone);
+                  final matchesSearch = phone.contains(searchQuery) ||
+                      house.contains(searchQuery) ||
+                      citizenId.contains(searchQuery);
 
                   final matchesMonth = selectedMonth == "All"
                       ? true
                       : monthName == selectedMonth;
 
-                  return matchesPhone && matchesMonth;
+                  return matchesSearch && matchesMonth;
                 }).toList();
 
                 if (filteredDocs.isEmpty) {
-                  return const Center(
-                      child: Text("No matching records"));
+                  return const Center(child: Text("No matching records"));
                 }
 
                 return Scrollbar(
@@ -148,32 +141,28 @@ class _CitizenPaymentListPageState extends State<CitizenPaymentListPage> {
                     controller: _scrollController,
                     itemCount: filteredDocs.length,
                     itemBuilder: (context, index) {
-                      final data = filteredDocs[index].data()
-                          as Map<String, dynamic>;
+                      final data =
+                          filteredDocs[index].data() as Map<String, dynamic>;
 
-                      final rawDate =
-                          data['date'] ?? data['payment_date'];
+                      final rawDate = data['date'] ?? data['payment_date'];
                       final time = rawDate != null
                           ? (rawDate as Timestamp).toDate()
                           : null;
 
                       final amount = data['amount'];
-                      final citizen = data['phone'] ??
-                          data['citizenId'] ??
-                          "Unknown";
+                      final citizen =
+                          data['phone'] ?? data['citizenId'] ?? "Unknown";
 
-                      final method = data['method'] ??
-                          data['mode_of_payment'] ??
-                          "N/A";
+                      final method =
+                          data['method'] ?? data['mode_of_payment'] ?? "N/A";
 
-                      final status =
-                          data['status'] ?? "Pending";
+                      final status = data['status'] ?? "Pending";
 
                       return Card(
                         margin: const EdgeInsets.all(8),
                         child: ListTile(
-                          leading: const Icon(Icons.payment,
-                              color: Colors.green),
+                          leading:
+                              const Icon(Icons.payment, color: Colors.green),
                           title: Text("₹$amount"),
                           subtitle: Text(
                             "Citizen: $citizen\n"

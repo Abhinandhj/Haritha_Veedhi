@@ -23,6 +23,7 @@ import 'assign_pickup_page.dart';
 import 'search_citizen_house.dart';
 import 'add_pickup_day.dart'; // ✅ CHANGED
 import 'manage_days.dart'; // ✅ CHANGED
+import 'admin_settings_page.dart';
 
 class AdminDashboard extends StatefulWidget {
   final String adminId;
@@ -213,6 +214,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     "Special\nWaste",
                     Icons.recycling, // best icon
                     const AdminWasteSchedulePage(),
+                  ),
+                  _card(
+                    context,
+                    "Settings",
+                    Icons.settings,
+                    AdminSettingsPage(adminId: widget.adminId),
                   ),
                 ],
               ),
