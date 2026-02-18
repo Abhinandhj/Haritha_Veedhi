@@ -12,10 +12,10 @@ import 'package:harithaveedhi/worker/send_notification_worker.dart';
 import 'package:harithaveedhi/screens/view_notifications_page.dart';
 import 'package:harithaveedhi/worker/cash_payment.dart';
 import 'package:harithaveedhi/worker/today_pickups.dart';
-import 'package:harithaveedhi/worker/update_pickup_status_page.dart';
 import 'package:harithaveedhi/worker/view_special_waste_page.dart';
 import 'package:harithaveedhi/worker/worker_settings_page.dart';
 import 'package:harithaveedhi/worker/worker_live_tracking_page.dart'; // Import added
+import 'package:harithaveedhi/screens/admin/unpaid_citizens.dart';
 
 import 'add_citizen.dart';
 import 'worker_profile.dart';
@@ -44,8 +44,6 @@ class _WorkerHomeState extends State<WorkerHome> {
           WorkerPickupRequestsPage(workerId: widget.workerId)),
       _ActionItem("Assigned Pickups", Icons.map,
           WorkerAssignedPickupsPage(workerId: widget.workerId)),
-      _ActionItem("Update Pickup Status", Icons.fact_check,
-          UpdatePickupStatusPage(workerId: widget.workerId)),
       _ActionItem("Cash Payment", Icons.check_circle,
           WorkerPaymentPage(workerId: widget.workerId)),
       _ActionItem(
@@ -56,14 +54,14 @@ class _WorkerHomeState extends State<WorkerHome> {
       _ActionItem(
           "Monthly\nWaste", Icons.recycling, const ViewSpecialWastePage()),
       _ActionItem(
-        "View Waste Schedule",
-        Icons.schedule,
-        const ViewSpecialWastePage(),
-      ),
-      _ActionItem(
         "Settings",
         Icons.settings,
         const WorkerSettingsPage(),
+      ),
+      _ActionItem(
+        "Unpaid Citizens",
+        Icons.warning,
+        const UnpaidCitizensPage(),
       ),
     ];
 
@@ -109,78 +107,79 @@ class _WorkerHomeState extends State<WorkerHome> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            /// 🔴 LIVE TRACK CARD
-            Card(
-              elevation: 6,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: Colors.green.shade100,
-                      child: Icon(
-                        Icons.share_location,
-                        color: Colors.green,
-                        size: 30,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text("Live Collection Tracking",
-                              style: TextStyle(fontWeight: FontWeight.bold)),
-                          SizedBox(height: 4),
-                          Text(
-                            "Share your live route with citizens",
-                            style: TextStyle(fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => WorkerLiveTrackingPage(
-                              workerId: widget.workerId,
-                            ),
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              /// 🔴 LIVE TRACK CARD
+              Card(
+                elevation: 6,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 28,
+                        backgroundColor: Colors.green.shade100,
+                        child: Icon(
+                          Icons.share_location,
+                          color: Colors.green,
+                          size: 30,
                         ),
                       ),
-                      child: const Text("OPEN"),
-                    ),
-                  ],
+                      const SizedBox(width: 16),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text("Live Collection Tracking",
+                                style: TextStyle(fontWeight: FontWeight.bold)),
+                            SizedBox(height: 4),
+                            Text(
+                              "Share your live route with citizens",
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => WorkerLiveTrackingPage(
+                                workerId: widget.workerId,
+                              ),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+                        child: const Text("OPEN"),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
 
-            const SizedBox(height: 16),
-            const Text("Worker Actions",
-                style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              const Text("Worker Actions",
+                  style: TextStyle(fontWeight: FontWeight.bold)),
 
-            const SizedBox(height: 8),
+              const SizedBox(height: 8),
 
-            /// 🧱 GUARANTEED SCROLLABLE GRID
-            Expanded(
-              child: GridView.builder(
+              /// 🧱 GUARANTEED SCROLLABLE GRID
+              GridView.builder(
+                shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: actions.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -218,8 +217,8 @@ class _WorkerHomeState extends State<WorkerHome> {
                   return _buildTile(context, item.title, item.icon, item.page);
                 },
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
