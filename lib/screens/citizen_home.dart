@@ -6,6 +6,8 @@ import '../utils/confirmation_dialog.dart';
 import 'package:intl/intl.dart';
 
 import 'package:harithaveedhi/login_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:harithaveedhi/screens/view_notifications_page.dart';
 import 'package:harithaveedhi/screens/admin/send_notification.dart';
 import 'package:harithaveedhi/screens/citizen_profile.dart';
@@ -135,7 +137,17 @@ class CitizenHome extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () {
+            onPressed: () async {
+              try {
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.remove('remember_phone');
+                await prefs.remove('remember_role');
+                await prefs.remove('remember_ts');
+                await prefs.remove('remember_uid');
+              } catch (e) {}
+              try {
+                await FirebaseAuth.instance.signOut();
+              } catch (e) {}
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(builder: (_) => const LoginPage()),

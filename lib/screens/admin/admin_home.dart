@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:harithaveedhi/login_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:harithaveedhi/screens/admin/admin_feedback_page.dart';
 import 'package:harithaveedhi/screens/admin/admin_waste_schedule_page.dart';
 import 'package:harithaveedhi/screens/admin/view_assignments_page.dart';
@@ -102,7 +104,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: "Logout",
-            onPressed: () {
+            onPressed: () async {
+              try {
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.remove('remember_phone');
+                await prefs.remove('remember_role');
+                await prefs.remove('remember_ts');
+                await prefs.remove('remember_uid');
+              } catch (e) {}
+              try {
+                await FirebaseAuth.instance.signOut();
+              } catch (e) {}
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(builder: (_) => const LoginPage()),

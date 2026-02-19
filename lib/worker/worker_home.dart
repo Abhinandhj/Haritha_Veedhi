@@ -3,6 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:geolocator/geolocator.dart';
 
 import 'package:harithaveedhi/login_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:harithaveedhi/screens/admin/payments.dart';
 import 'package:harithaveedhi/screens/admin/search_citizen_house.dart';
 import 'package:harithaveedhi/screens/admin/send_notification.dart';
@@ -97,7 +99,17 @@ class _WorkerHomeState extends State<WorkerHome> {
           ),
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () {
+            onPressed: () async {
+              try {
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.remove('remember_phone');
+                await prefs.remove('remember_role');
+                await prefs.remove('remember_ts');
+                await prefs.remove('remember_uid');
+              } catch (e) {}
+              try {
+                await FirebaseAuth.instance.signOut();
+              } catch (e) {}
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(builder: (_) => const LoginPage()),
