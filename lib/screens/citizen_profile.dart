@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/theme_manager.dart';
+import '../login_page.dart';
 
 class CitizenProfile extends StatefulWidget {
   final String name, phone, ward, address, houseNumber;
@@ -26,6 +29,7 @@ class _CitizenProfileState extends State<CitizenProfile> {
 
   bool isEditing = false;
   bool isSaving = false;
+  bool remindersEnabled = true;
 
   @override
   void initState() {
@@ -34,6 +38,22 @@ class _CitizenProfileState extends State<CitizenProfile> {
     wardController = TextEditingController(text: widget.ward);
     addressController = TextEditingController(text: widget.address);
     houseNumberController = TextEditingController(text: widget.houseNumber);
+    _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      remindersEnabled = prefs.getBool('pickup_reminders') ?? true;
+    });
+  }
+
+  Future<void> _toggleReminders(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('pickup_reminders', value);
+    setState(() {
+      remindersEnabled = value;
+    });
   }
 
   @override
@@ -45,10 +65,58 @@ class _CitizenProfileState extends State<CitizenProfile> {
     super.dispose();
   }
 
+  void _showHelpDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Help & Support"),
+        content: const Text(
+          "Need help with your waste collection? \n\n"
+          "• Use 'Request Pickup' to alert the worker.\n"
+          "• Track the worker live on the map.\n"
+          "• View your payment history in the dashboard.\n\n"
+          "Contact us: support@harithaveedhi.org",
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Got it")),
+        ],
+      ),
+    );
+  }
+
+  void _showAboutDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("About Haritha Veedhi"),
+        content: const Text(
+          "Haritha Veedhi is a smart waste management solution designed to keep our neighborhood clean and green.\n\n"
+          "Version: 1.0.0\n"
+          "Developed with ❤️ for the community.",
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Close")),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _logout() async {
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text("Profile & Settings"),
@@ -189,8 +257,8 @@ class _CitizenProfileState extends State<CitizenProfile> {
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        value: true,
-                        onChanged: (_) {},
+                        value: remindersEnabled,
+                        onChanged: (val) => _toggleReminders(val),
                         title: const Text("Pickup Reminders"),
                         secondary: const Icon(Icons.notifications_active,
                             color: Colors.green),
@@ -201,7 +269,7 @@ class _CitizenProfileState extends State<CitizenProfile> {
                             const Icon(Icons.help_outline, color: Colors.green),
                         title: const Text("Help & Support"),
                         trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                        onTap: () {},
+                        onTap: _showHelpDialog,
                       ),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -209,7 +277,7 @@ class _CitizenProfileState extends State<CitizenProfile> {
                             const Icon(Icons.info_outline, color: Colors.green),
                         title: const Text("About App"),
                         trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                        onTap: () {},
+                        onTap: _showAboutDialog,
                       ),
                       const SizedBox(height: 20),
                       ListTile(
@@ -219,9 +287,7 @@ class _CitizenProfileState extends State<CitizenProfile> {
                             style: TextStyle(
                                 color: Colors.red,
                                 fontWeight: FontWeight.bold)),
-                        onTap: () {
-                          Navigator.pop(context);
-                        },
+                        onTap: _logout,
                       ),
                       const SizedBox(height: 40),
                     ],

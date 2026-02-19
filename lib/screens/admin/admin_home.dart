@@ -10,21 +10,17 @@ import 'send_notification.dart';
 import 'package:harithaveedhi/screens/view_notifications_page.dart';
 
 import 'add_worker.dart';
+import 'package:harithaveedhi/worker/add_citizen.dart';
 import 'verify_payment.dart';
-
 import 'admin_profile.dart';
-
 import 'citizen_list.dart';
 import 'worker_list.dart';
 import 'payments.dart';
-import 'unpaid_citizens.dart';
-
-// ✅ NEW PAGES
 
 import 'assign_pickup_page.dart';
 import 'search_citizen_house.dart';
-import 'add_pickup_day.dart'; // ✅ CHANGED
-import 'manage_days.dart'; // ✅ CHANGED
+import 'add_pickup_day.dart';
+import 'manage_days.dart';
 import 'admin_settings_page.dart';
 
 class AdminDashboard extends StatefulWidget {
@@ -39,20 +35,17 @@ class AdminDashboard extends StatefulWidget {
 class _AdminDashboardState extends State<AdminDashboard> {
   String? adminName;
   bool loading = true;
-  int unreadCount = 0;
 
   @override
   void initState() {
     super.initState();
-    loadAdminName(); // ✅ THIS WAS MISSING
-    listenToNotifications();
+    loadAdminName();
   }
 
-  // ================= LOAD ADMIN =================
   Future<void> loadAdminName() async {
     try {
       final doc = await FirebaseFirestore.instance
-          .collection("admins") // ✅ Consistent with login
+          .collection("admins")
           .doc(widget.adminId)
           .get();
 
@@ -65,33 +58,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
         setState(() => loading = false);
       }
     } catch (e) {
-      setState(() => loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Firestore Error: $e")),
-      );
+      if (mounted) {
+        setState(() => loading = false);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text("Firestore Error: $e")));
+      }
     }
-  }
-
-  // ================= NOTIFICATIONS =================
-  void listenToNotifications() {
-    FirebaseFirestore.instance
-        .collection('notification')
-        .where('receiverId', isEqualTo: widget.adminId)
-        .where('isRead', isEqualTo: false)
-        .snapshots()
-        .listen((snapshot) {
-      setState(() {
-        unreadCount = snapshot.docs.length;
-      });
-    });
   }
 
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
@@ -105,17 +83,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: "Logout",
-            onPressed: () async {
-              try {
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.remove('remember_phone');
-                await prefs.remove('remember_role');
-                await prefs.remove('remember_ts');
-                await prefs.remove('remember_uid');
-              } catch (e) {}
-              try {
-                await FirebaseAuth.instance.signOut();
-              } catch (e) {}
+            onPressed: () {
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(builder: (_) => const LoginPage()),
@@ -132,157 +100,157 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     context,
                     MaterialPageRoute(
                         builder: (_) => ViewNotificationsPage(
-                              userId: "admin",
-                              userRole: "admin",
-                            )),
-                  );
-                },
+                            userId: "admin", userRole: "admin"))),
               ),
-              if (unreadCount > 0)
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: CircleAvatar(
-                    radius: 8,
-                    backgroundColor: Colors.red,
-                    child: Text(
-                      unreadCount.toString(),
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
+              _topAction(
+                const Icon(Icons.logout, color: Colors.white),
+                () => Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginPage()),
+                    (route) => false),
+              ),
+              const SizedBox(width: 8),
             ],
           ),
-        ],
-      ),
 
-      // ================= BODY =================
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Welcome, ${adminName ?? "Admin"}',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Expanded(
-              child: GridView.count(
-                crossAxisCount: 3,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 0.85,
+          // ================= ADMIN WELCOME =================
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _card(context, "Add\nWorker", Icons.person_add,
-                      AddWorkerPage()),
-                  _card(context, "Verify\nPayments", Icons.payment,
-                      AdminPaymentVerificationPage()),
-                  _card(
-                    context,
-                    "Send\nNotification",
-                    Icons.notifications,
-                    SendNotificationPage(
-                      senderId: widget.adminId, // ✅ pass admin ID
-                      senderRole: 'admin', // ✅ admin role
-                    ),
-                  ),
-                  _card(context, "View\nFeedbacks", Icons.feedback,
-                      const AdminFeedbackPage()),
-                  _card(context, "Assign\nPickup", Icons.assignment,
-                      const AssignPickupPage()),
-                  _card(
-                    context,
-                    "View\nAssignments",
-                    Icons.list_alt,
-                    const ViewPickupAssignmentsPage(),
-                  ),
-                  _card(context, "Profile", Icons.admin_panel_settings,
-                      AdminProfilePage(adminId: widget.adminId)),
-                  _card(context, "All\nCitizens", Icons.people,
-                      const ViewAllCitizensPage()),
-                  _card(context, "All\nWorkers", Icons.badge,
-                      const ViewAllWorkersPage()),
-                  _card(context, "Payment\nList", Icons.list_alt,
-                      const CitizenPaymentListPage()),
-                  _card(context, "Unpaid\nCitizens", Icons.warning,
-                      const UnpaidCitizensPage()),
-                  _card(context, "Search\nHouse", Icons.search,
-                      const SearchCitizenHousePage()),
-                  _card(context, "Add\nDay", Icons.calendar_month,
-                      const AddPickupDayPage()),
-                  _card(context, "Manage\nDays", Icons.edit_calendar,
-                      const ManageDaysPage()),
-                  _card(
-                    context,
-                    "Special\nWaste",
-                    Icons.recycling, // best icon
-                    const AdminWasteSchedulePage(),
-                  ),
-                  _card(
-                    context,
-                    "Settings",
-                    Icons.settings,
-                    AdminSettingsPage(adminId: widget.adminId),
-                  ),
+                  Text("Welcome back,",
+                      style: TextStyle(color: Colors.grey[600], fontSize: 14)),
+                  Text(adminName ?? "Administrator",
+                      style: const TextStyle(
+                          fontSize: 24, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+
+          // ================= CATEGORIZED SECTIONS =================
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                _buildSection("Management", [
+                  _adminTile("Add Worker", Icons.person_add_outlined,
+                      Colors.blue, const AddWorkerPage()),
+                  _adminTile("Add Citizen", Icons.person_add_alt_outlined,
+                      Colors.green, const AddCitizenPage()),
+                  _adminTile("All Citizens", Icons.people_outline,
+                      Colors.orange, const ViewAllCitizensPage()),
+                  _adminTile("All Workers", Icons.badge_outlined, Colors.purple,
+                      const ViewAllWorkersPage()),
+                  _adminTile("Profile", Icons.admin_panel_settings_outlined,
+                      Colors.teal, AdminProfilePage(adminId: widget.adminId)),
+                ]),
+                _buildSection("Operations", [
+                  _adminTile("Verify Payments", Icons.verified_user_outlined,
+                      Colors.green, AdminPaymentVerificationPage()),
+                  _adminTile("Assign Pickup", Icons.task_outlined,
+                      Colors.indigo, const AssignPickupPage()),
+                  _adminTile("View Assignments", Icons.assignment_outlined,
+                      Colors.blueGrey, const ViewPickupAssignmentsPage()),
+                  _adminTile("Search House", Icons.search_outlined,
+                      Colors.amber, const SearchCitizenHousePage()),
+                ]),
+                _buildSection("Schedules", [
+                  _adminTile("Add Day", Icons.calendar_today_outlined,
+                      Colors.cyan, const AddPickupDayPage()),
+                  _adminTile("Manage Days", Icons.edit_calendar_outlined,
+                      Colors.deepOrange, const ManageDaysPage()),
+                  _adminTile("Special Waste", Icons.recycling_outlined,
+                      Colors.green, const AdminWasteSchedulePage()),
+                ]),
+                _buildSection("Communication & Logs", [
+                  _adminTile(
+                      "Send Notification",
+                      Icons.send_outlined,
+                      Colors.blue,
+                      SendNotificationPage(
+                          senderId: widget.adminId, senderRole: 'admin')),
+                  _adminTile("View Feedbacks", Icons.feedback_outlined,
+                      Colors.red, const AdminFeedbackPage()),
+                  _adminTile("Payment List", Icons.list_alt_outlined,
+                      Colors.black54, const CitizenPaymentListPage()),
+                  _adminTile("Settings", Icons.settings_outlined, Colors.grey,
+                      AdminSettingsPage(adminId: widget.adminId)),
+                ]),
+                const SizedBox(height: 40),
+              ]),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  // ================= CARD =================
-  Widget _card(BuildContext context, String title, IconData icon, Widget page) {
+  Widget _topAction(Widget icon, VoidCallback onTap) {
+    return IconButton(onPressed: onTap, icon: icon, splashRadius: 24);
+  }
+
+  Widget _buildSection(String title, List<Widget> children) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Text(title,
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green[800],
+                  letterSpacing: 1)),
+        ),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          mainAxisSpacing: 14,
+          crossAxisSpacing: 14,
+          childAspectRatio: 2.2,
+          children: children,
+        ),
+      ],
+    );
+  }
+
+  Widget _adminTile(String title, IconData icon, Color? color, Widget page) {
     return InkWell(
+      onTap: () =>
+          Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
       borderRadius: BorderRadius.circular(16),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => page),
-        );
-      },
       child: Container(
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.green.withOpacity(0.15),
+              color: Colors.black.withOpacity(0.03),
               blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
+              offset: const Offset(0, 2),
+            )
           ],
         ),
-        padding: const EdgeInsets.all(10),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.green.withOpacity(0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 26, color: Colors.green),
+                  color: color?.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, color: color, size: 20),
             ),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style:
+                    const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
               ),
             ),
           ],

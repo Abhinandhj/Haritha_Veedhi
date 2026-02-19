@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../utils/confirmation_dialog.dart';
 
 class AddWorkerPage extends StatefulWidget {
+  const AddWorkerPage({super.key});
   @override
   State<AddWorkerPage> createState() => _AddWorkerPageState();
 }

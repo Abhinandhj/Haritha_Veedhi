@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../utils/theme_manager.dart';
-import 'send_notification.dart';
 import 'security_logs_page.dart';
 
 class AdminSettingsPage extends StatelessWidget {
@@ -93,24 +92,6 @@ class AdminSettingsPage extends StatelessWidget {
                 color: Colors.green,
               ),
             ),
-          ),
-          ListTile(
-            leading:
-                const Icon(Icons.notifications_active, color: Colors.green),
-            title: const Text("Broadcast Notifications"),
-            subtitle: const Text("Configure global alert settings"),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => SendNotificationPage(
-                    senderId: adminId,
-                    senderRole: "admin",
-                  ),
-                ),
-              );
-            },
           ),
           ListTile(
             leading: const Icon(Icons.security, color: Colors.green),
