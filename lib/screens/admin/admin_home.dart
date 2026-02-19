@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:harithaveedhi/login_page.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:harithaveedhi/screens/admin/admin_feedback_page.dart';
 import 'package:harithaveedhi/screens/admin/admin_waste_schedule_page.dart';
 import 'package:harithaveedhi/screens/admin/view_assignments_page.dart';
@@ -73,30 +71,37 @@ class _AdminDashboardState extends State<AdminDashboard> {
     }
 
     return Scaffold(
-      backgroundColor: Colors.green[50],
-
-      // ================= APP BAR =================
-      appBar: AppBar(
-        title: const Text("Admin Dashboard"),
-        backgroundColor: Colors.green,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: "Logout",
-            onPressed: () {
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginPage()),
-                (route) => false,
-              );
-            },
-          ),
-          Stack(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.notifications),
-                onPressed: () {
-                  Navigator.push(
+      backgroundColor: const Color(0xFFF6F8F7),
+      body: CustomScrollView(
+        slivers: [
+          // ================= PROFESSIONAL ADMIN BAR =================
+          SliverAppBar(
+            expandedHeight: 120,
+            floating: true,
+            pinned: true,
+            elevation: 0,
+            backgroundColor: Colors.green[800],
+            flexibleSpace: FlexibleSpaceBar(
+              titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
+              title: Text(
+                "Admin Portal",
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+              background: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.green[900]!, Colors.green[700]!],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+              ),
+            ),
+            actions: [
+              _topAction(
+                const Icon(Icons.notifications_outlined, color: Colors.white),
+                () => Navigator.push(
                     context,
                     MaterialPageRoute(
                         builder: (_) => ViewNotificationsPage(

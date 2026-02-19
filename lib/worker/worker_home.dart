@@ -3,8 +3,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:geolocator/geolocator.dart';
 
 import 'package:harithaveedhi/login_page.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:harithaveedhi/screens/admin/payments.dart';
 import 'package:harithaveedhi/screens/admin/search_citizen_house.dart';
 import 'package:harithaveedhi/screens/admin/send_notification.dart';
@@ -58,117 +56,6 @@ class _WorkerHomeState extends State<WorkerHome> {
     ];
 
     return Scaffold(
-      backgroundColor: Colors.green.shade50,
-      appBar: AppBar(
-        title: const Text("Worker Dashboard"),
-        backgroundColor: Colors.green,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.send),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => SendNotificationPage(
-                  senderId: widget.workerId,
-                  senderRole: "worker",
-                ),
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.notifications),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ViewNotificationsPage(
-                  userId: widget.workerId,
-                  userRole: "worker",
-                ),
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              try {
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.remove('remember_phone');
-                await prefs.remove('remember_role');
-                await prefs.remove('remember_ts');
-                await prefs.remove('remember_uid');
-              } catch (e) {}
-              try {
-                await FirebaseAuth.instance.signOut();
-              } catch (e) {}
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginPage()),
-                (_) => false,
-              );
-            },
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              /// 🔴 LIVE TRACK CARD
-              Card(
-                elevation: 6,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 28,
-                        backgroundColor: Colors.green.shade100,
-                        child: Icon(
-                          Icons.share_location,
-                          color: Colors.green,
-                          size: 30,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text("Live Collection Tracking",
-                                style: TextStyle(fontWeight: FontWeight.bold)),
-                            SizedBox(height: 4),
-                            Text(
-                              "Share your live route with citizens",
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                      ElevatedButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => WorkerLiveTrackingPage(
-                                workerId: widget.workerId,
-                              ),
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                        ),
-                        child: const Text("OPEN"),
-                      ),
-                    ],
       backgroundColor: const Color(0xFFF7F9F8),
       body: CustomScrollView(
         slivers: [
@@ -190,7 +77,6 @@ class _WorkerHomeState extends State<WorkerHome> {
                     colors: [Colors.green[900]!, Colors.green[700]!],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
->>>>>>> new-interface
                   ),
                 ),
               ),

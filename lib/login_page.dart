@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:harithaveedhi/screens/admin/admin_home.dart';
 import 'package:harithaveedhi/worker/worker_home.dart';
@@ -97,18 +96,6 @@ class _LoginPageState extends State<LoginPage> {
 
       final plainPhone = _plainPhone(phoneController.text);
       print("✅ SEARCHING USER WITH PHONE: $plainPhone");
-
-      // Save remember-me info for 30 days
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('remember_phone', plainPhone);
-        await prefs.setString('remember_role', selectedUser);
-        await prefs.setInt('remember_ts', DateTime.now().millisecondsSinceEpoch);
-        await prefs.setString('remember_uid', FirebaseAuth.instance.currentUser?.uid ?? '');
-      } catch (e) {
-        // ignoring prefs errors - login should still proceed
-        print('Prefs save error: $e');
-      }
 
       // ✅ ADMIN LOGIN
       if (selectedUser == "Admin") {
